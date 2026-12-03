@@ -106,7 +106,7 @@ partial class App:Form {
   LabelAt("Файлов в партии",0,117,148);Put(batch,150,117,78,30);
   LabelAt("Пауза, мс",255,117,100);Put(pause,355,117,95,30);Put(verify,520,117,245,29);
   Btn("Проверить Excel",0,155,190,Preview);
-  Btn("Проба · первая строка",204,155,230,()=>Start(true));
+  Btn("Проба · 1 запись",204,155,230,()=>Start(true));
   Btn("Запустить все",448,155,180,()=>Start(false));
   var lib=Btn("Библиотека PDM…",760,155,225,PickDll);
   verify.Width=205;Put(mine,732,117,250,29);
@@ -163,7 +163,7 @@ partial class App:Form {
   var rows=one?job.Rows.Take(1).ToList():job.Rows;
   if(mine.Checked&&MessageBox.Show(this,"В сдачу войдут и ваши прежние изменения извлечённых файлов из списка. Продолжить?","Извлечённые файлы",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
   string warning=job.Mode=="update"?"Непустые значения заменят данные карточек. Возможны новые версии.":job.Mode=="local"?"Файлы будут пустыми. Регистрация в PDM не выполняется.":"Новые документы будут добавлены и сданы в PDM.";
-  if(MessageBox.Show(this,mode.Text+"\n"+job.Folder+"\nЛист «"+job.Sheet+"» · строк "+rows.Count+"\n"+rows[0].Name+"\n\n"+warning+"\nПродолжить?","Запуск",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
+  if(MessageBox.Show(this,mode.Text+"\n"+job.Folder+"\nЛист «"+job.Sheet+"» · строк "+rows.Count+"\nСтрока Excel "+rows[0].N+" · "+rows[0].Name+"\n\n"+warning+"\nПродолжить?","Запуск",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
   string dirLog=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"CvdImport");
   Directory.CreateDirectory(dirLog);run=Path.Combine(dirLog,DateTime.Now.ToString("yyyyMMdd-HHmmss")+"-"+Guid.NewGuid().ToString("N"));
   var task=new Job{Rows=rows,Headers=job.Headers,Mode=job.Mode,Ext=job.Ext,Folder=job.Folder,Dll=dll,Batch=(int)batch.Value,Pause=(int)pause.Value,Verify=one||verify.Checked};
@@ -202,7 +202,3 @@ partial class App:Form {
   }else info.Text=ending+" · "+run+".log";
  }
 }
-
-
-
-
