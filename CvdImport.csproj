@@ -10,12 +10,13 @@
     <PdmInterop Condition="'$(PdmInterop)'==''">$(ProgramW6432)\SOLIDWORKS Corp\SOLIDWORKS PDM\EPDM.Interop.epdm.dll</PdmInterop>
   </PropertyGroup>
   <ItemGroup>
-    <Reference Include="System"/><Reference Include="System.Core"/>
+    <Reference Include="System.Data"/><Reference Include="System"/><Reference Include="System.Core"/>
     <Reference Include="System.Drawing"/><Reference Include="System.Windows.Forms"/>
     <Reference Include="System.Xml"/><Reference Include="System.Xml.Linq"/>
     <Reference Include="System.IO.Compression"/><Reference Include="System.IO.Compression.FileSystem"/>
     <Reference Include="EPDM.Interop.epdm"><HintPath>$(PdmInterop)</HintPath><EmbedInteropTypes>false</EmbedInteropTypes><Private>false</Private></Reference>
-    <Compile Include="App.cs"/><Compile Include="Style.cs"/><Compile Include="Table.cs"/><Compile Include="Pdm.cs"/>
+    <Compile Include="App.cs"/><Compile Include="Style.cs"/><Compile Include="Table.cs"/><Compile Include="Pdm.cs"/><Compile Include="SqlUpdate.cs"/>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets"/>
 </Project>
+

@@ -42,6 +42,7 @@ partial class App:Form {
      File.Delete(root+".xml");
      Log(null,"START",j.Mode+" · "+j.Folder+" · "+j.Rows.Count);
      if(j.Mode=="local")Local(j);
+     else if(j.Mode=="sql")SqlUpdate.Run(j);
      else{
       AppDomain.CurrentDomain.AssemblyResolve+=(o,e)=>new AssemblyName(e.Name).Name=="EPDM.Interop.epdm"?Assembly.LoadFrom(j.Dll):null;
       Pdm.Run(j);
@@ -56,6 +57,7 @@ partial class App:Form {
  ComboBox mode=new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList};
  NumericUpDown batch=new NumericUpDown{Minimum=1,Maximum=100,Value=10},pause=new NumericUpDown{Maximum=10000,Increment=100};
  CheckBox verify=new CheckBox{Text="Сверять после сдачи",Checked=true};
+ CheckBox sql=new CheckBox{Text="Обновление через БД",Checked=true};
  CheckBox mine=new CheckBox{Text="Сдать и мои извлечённые"};
  Panel inputs=new Panel{Dock=DockStyle.Top,Height=195};
  Panel stats=new Panel{Dock=DockStyle.Top};
@@ -108,9 +110,13 @@ partial class App:Form {
   Btn("Проверить Excel",0,155,190,Preview);
   Btn("Проба · 1 запись",204,155,230,()=>Start(true));
   Btn("Запустить все",448,155,180,()=>Start(false));
+  Put(sql,0,194,360,31);
   var lib=Btn("Библиотека PDM…",760,155,225,PickDll);
   verify.Width=205;Put(mine,732,117,250,29);
-  mode.SelectedIndexChanged+=(o,e)=>{mine.Checked=false;mine.Visible=mode.SelectedIndex==2;batch.Enabled=pause.Enabled=verify.Enabled=lib.Enabled=mode.SelectedIndex!=0;Clear();};
+  Action refresh=()=>{bool update=mode.SelectedIndex==2,db=update&&sql.Checked;
+   sql.Visible=update;inputs.Height=update?252:212;mine.Visible=update&&!db;if(!mine.Visible)mine.Checked=false;
+   batch.Enabled=pause.Enabled=verify.Enabled=lib.Enabled=mode.SelectedIndex!=0&&!db;Clear();};
+  mode.SelectedIndexChanged+=(o,e)=>refresh();sql.CheckedChanged+=(o,e)=>refresh();
   excel.TextChanged+=(o,e)=>Clear();folder.TextChanged+=(o,e)=>Clear();
   ext.TextChanged+=(o,e)=>Clear();
   ext.Leave+=(o,e)=>{if(job==null&&File.Exists(excel.Text))try{Preview();}catch(Exception ex){info.Text=ex.Message;}};
@@ -126,12 +132,12 @@ partial class App:Form {
  }
  void Clear(){
   grid.RowCount=0;grid.Columns.Clear();job=null;Meters(0,0);bar.Value=0;
-  info.Text=mode.SelectedIndex==0?"Локально создаются файлы нулевой длины. Данные карточек не записываются.":"При запуске откроется вход в хранилище выбранной папки. Пустые значения будут пропущены.";
+  info.Text=mode.SelectedIndex==2&&sql.Checked?"SQL Server · прямая запись без PDM API. Сначала выполните пробу на копии базы.":mode.SelectedIndex==0?"Локально создаются файлы нулевой длины. Данные карточек не записываются.":"При запуске откроется вход в хранилище выбранной папки. Пустые значения будут пропущены.";
  }
  void Col(string h,int w){grid.Columns.Add(new DataGridViewTextBoxColumn{HeaderText=h,Width=w,SortMode=DataGridViewColumnSortMode.NotSortable});}
  void Preview(){
   Clear();var j=Table.Load(excel.Text.Trim(),ext.Text.Trim(),mode.SelectedIndex==0);
-  j.Mode=new[]{"local","create","update"}[mode.SelectedIndex];
+  j.Mode=mode.SelectedIndex==2&&sql.Checked?"sql":new[]{"local","create","update"}[mode.SelectedIndex];
   j.Folder=folder.Text.Trim();
   if(j.Folder!="")j.Folder=Path.GetFullPath(j.Folder);
   if(j.Rows.Any(r=>Path.Combine(j.Folder,r.Name).Length>=260||r.Name.Length>255))throw new Exception("Слишком длинное имя или путь.");
@@ -153,7 +159,7 @@ partial class App:Form {
  void Start(bool one){
   if(job==null)Preview();
   if(!Directory.Exists(job.Folder))throw new Exception("Выберите существующую папку назначения.");
-  if(job.Mode!="local"&&!File.Exists(dll)){
+  if(job.Mode!="sql"&&job.Mode!="local"&&!File.Exists(dll)){
    foreach(string dir in new[]{"SOLIDWORKS Corp\\SOLIDWORKS PDM","SOLIDWORKS PDM","SOLIDWORKS Enterprise PDM"}){
     dll=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),dir,"EPDM.Interop.epdm.dll");
     if(File.Exists(dll))break;
@@ -162,8 +168,8 @@ partial class App:Form {
   }
   var rows=one?job.Rows.Take(1).ToList():job.Rows;
   if(mine.Checked&&MessageBox.Show(this,"В сдачу войдут и ваши прежние изменения извлечённых файлов из списка. Продолжить?","Извлечённые файлы",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
-  string warning=job.Mode=="update"?"Непустые значения заменят данные карточек. Возможны новые версии.":job.Mode=="local"?"Файлы будут пустыми. Регистрация в PDM не выполняется.":"Новые документы будут добавлены и сданы в PDM.";
-  if(MessageBox.Show(this,mode.Text+"\n"+job.Folder+"\nЛист «"+job.Sheet+"» · строк "+rows.Count+"\nСтрока Excel "+rows[0].N+" · "+rows[0].Name+"\n\n"+warning+"\nПродолжить?","Запуск",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
+  string warning=job.Mode=="sql"?"Прямая запись в БД без PDM API. Далее откроется подключение и предварительный просмотр SQL-изменений.":job.Mode=="update"?"Непустые значения заменят данные карточек. Возможны новые версии.":job.Mode=="local"?"Файлы будут пустыми. Регистрация в PDM не выполняется.":"Новые документы будут добавлены и сданы в PDM.";
+  if(MessageBox.Show(this,mode.Text+(job.Mode=="sql"?" · через БД":"")+"\n"+job.Folder+"\nЛист «"+job.Sheet+"» · строк "+rows.Count+"\nСтрока Excel "+rows[0].N+" · "+rows[0].Name+"\n\n"+warning+"\nПродолжить?","Запуск",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
   string dirLog=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"CvdImport");
   Directory.CreateDirectory(dirLog);run=Path.Combine(dirLog,DateTime.Now.ToString("yyyyMMdd-HHmmss")+"-"+Guid.NewGuid().ToString("N"));
   var task=new Job{Rows=rows,Headers=job.Headers,Mode=job.Mode,Ext=job.Ext,Folder=job.Folder,Dll=dll,Batch=(int)batch.Value,Pause=(int)pause.Value,Verify=one||verify.Checked};
@@ -202,3 +208,4 @@ partial class App:Form {
   }else info.Text=ending+" · "+run+".log";
  }
 }
+

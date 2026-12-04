@@ -85,8 +85,9 @@ partial class App {
   ((Pill)stop).Fill=Color.FromArgb(250,223,221);((Pill)stop).Ink=Color.Firebrick;
  }
  void Meters(int total,int done){
-  string[] labels={"Всего","Обработано","Осталось",mode.SelectedIndex==0?"Создано":"Сдано","Пропущено","Ошибки"};
+  string[] labels={"Всего","Обработано","Осталось",mode.SelectedIndex==0?"Создано":mode.SelectedIndex==2&&sql.Checked?"Обновлено":"Сдано","Пропущено","Ошибки"};
   int[] values={total,done,total-done,ok,skip,bad};
   for(int i=0;i<6;i++)meters[i].Text=labels[i]+"   "+(total==0?"—":values[i].ToString());
  }
 }
+
